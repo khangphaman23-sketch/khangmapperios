@@ -15,7 +15,11 @@ jobs:
         run: brew install xcodegen
 
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: |
+          pwd
+          ls -la
+          find . -name project.yml
+          xcodegen generate --spec ./project.yml
 
       - name: Build app
         run: |
