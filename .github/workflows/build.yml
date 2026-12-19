@@ -1,0 +1,79 @@
+name: Build Khang Mapper IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kiểm tra file Swift
+        run: |
+          echo "=== Cấu trúc repo ==="
+          find . -path ./.git -prune -o -type f -print | sort
+          test -f KhangMapper/KhangMapperApp.swift || { echo "THIẾU KhangMapper/KhangMapperApp.swift"; exit 1; }
+          test -f KhangMapper/RootView.swift || { echo "THIẾU KhangMapper/RootView.swift"; exit 1; }
+
+      - name: Tạo project.yml
+        run: |
+          cat > project.yml <<'EOF'
+          name: KhangMapper
+          options:
+            bundleIdPrefix: com.khang
+            deploymentTarget:
+              iOS: "16.0"
+          settings:
+            base:
+              SWIFT_VERSION: "5.0"
+              MARKETING_VERSION: "1.7"
+              CURRENT_PROJECT_VERSION: "1"
+          targets:
+            KhangMapper:
+              type: application
+              platform: iOS
+              sources: [KhangMapper]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.khang.mapper
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: "Khang Mapper"
+                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                  INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+                  INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+                  TARGETED_DEVICE_FAMILY: "1,2"
+          EOF
+          cat project.yml
+
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+
+      - name: Tạo project Xcode
+        run: xcodegen generate --spec project.yml
+
+      - name: Build (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild -project KhangMapper.xcodeproj \
+            -scheme KhangMapper \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tail -n 60
+
+      - name: Đóng gói IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/KhangMapper.app Payload/
+          zip -r KhangMapper.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KhangMapper-ipa
+          path: KhangMapper.ipa
