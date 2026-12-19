@@ -1,0 +1,17 @@
+name: KhangMapper
+
+options:
+  bundleIdPrefix: com.khang
+
+targets:
+  KhangMapper:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - KhangMapper_v1_0.swift
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.khang.mapper
+      SWIFT_VERSION: "5.0"
+      TARGETED_DEVICE_FAMILY: "1,2"
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
